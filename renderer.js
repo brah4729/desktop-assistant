@@ -5,7 +5,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
 
 // ---------- Settings you can change ----------
-const MODEL_FILE = "./1973449770481441636.vrm"; // your model in this folder
+const MODEL_FILE = "app://local/__avatar__/avatar.vrm"; // the avatar chosen in setup (stored in app data)
 const TARGET_FPS = 30; // lower = less CPU for the LLM and TTS
 const MOUTH_GAIN = 5; // raise if the mouth barely opens with VoiceStudio audio, lower if it stays wide open
 const GESTURE_BLEND = 0.35; // seconds to move into a gesture and back out of it
@@ -30,6 +30,18 @@ const bubble = document.getElementById("bubble");
 const input = document.getElementById("input");
 const micBtn = document.getElementById("mic");
 const quitBtn = document.getElementById("quit");
+
+// The setup wizard decides whether VoiceStudio is used (and with it the microphone button)
+let voiceEnabled = false;
+window.overlay
+  .uiConfig()
+  .then((cfg) => {
+    voiceEnabled = !!(cfg && cfg.voiceEnabled);
+    micBtn.style.display = voiceEnabled ? "" : "none";
+  })
+  .catch(() => {
+    micBtn.style.display = "none";
+  });
 
 // ---------- Three.js scene ----------
 // The avatar is drawn as a picture of STAGE_W x STAGE_H pixels. Zooming stretches or shrinks that picture
@@ -406,7 +418,7 @@ function speakWithBrowserVoice(text, onStart) {
   window.speechSynthesis.speak(u);
 }
 
-// ---------- Chat with Ollama ----------
+// ---------- Chat with the local AI ----------
 const EMOTIONS = ["happy", "sad", "angry", "surprised", "neutral"];
 const history = [{ role: "system", content: SYSTEM_PROMPT }];
 let busy = false;
@@ -478,7 +490,7 @@ let recorder = null; // the MediaRecorder while it records
 let listenTimer = 0;
 
 async function startListening() {
-  if (wantListening || busy) return;
+  if (!voiceEnabled || wantListening || busy) return;
   wantListening = true;
   micBtn.classList.add("listening");
   speakId++; // drop a voice that is still being made
@@ -560,7 +572,11 @@ micBtn.addEventListener("pointerup", stopListening);
 micBtn.addEventListener("pointercancel", stopListening);
 
 // The talk shortcut (see main.js) switches the microphone on and off
-window.overlay.onTalkToggle(() => (wantListening ? stopListening() : startListening()));
+window.overlay.onTalkToggle(() => {
+  if (!voiceEnabled) return;
+  if (wantListening) stopListening();
+  else startListening();
+});
 
 // ---------- Render loop (capped FPS) ----------
 const clock = new THREE.Clock();

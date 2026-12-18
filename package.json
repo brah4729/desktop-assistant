@@ -1,15 +1,65 @@
 {
   "name": "desktop-assistant",
   "version": "0.1.0",
-  "description": "Always-on-top VRM desktop assistant powered by a local LLM (Ollama)",
+  "description": "Always-on-top VRM desktop assistant powered by a local LLM (Ollama or any OpenAI-compatible server)",
   "main": "main.js",
+  "author": "brah4729",
   "scripts": {
-    "start": "electron ."
+    "start": "electron .",
+    "dist": "electron-builder --win nsis"
   },
   "license": "MIT",
+  "trustedDependencies": [
+    "electron"
+  ],
   "dependencies": {
     "@pixiv/three-vrm": "^3.5.5",
-    "electron": "^44.7.0",
     "three": "^0.186.1"
+  },
+  "devDependencies": {
+    "electron": "^44.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.brah4729.desktopassistant",
+    "productName": "Desktop Assistant",
+    "asar": true,
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "renderer.js",
+      "setup.html",
+      "setup.js",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "1973449770481441636.vrm",
+        "to": "avatar.vrm"
+      },
+      {
+        "from": "node_modules/three/examples/jsm",
+        "to": "three-addons"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Desktop Assistant"
+    }
   }
 }
